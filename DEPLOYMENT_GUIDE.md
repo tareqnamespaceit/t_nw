@@ -16,10 +16,12 @@ ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
 # Database (if using PostgreSQL)
 DATABASE_URL=postgresql://username:password@localhost:5432/tubescript_ai
 
-# YouTube Transcript API Proxy
+# YouTube Transcript API Proxy (UPDATED CREDENTIALS)
 YOUTUBE_PROXY_ENABLED=True
-YOUTUBE_PROXY_USERNAME=youtube_transcript
-YOUTUBE_PROXY_PASSWORD=2ojqrmjhaf3dhwjzyxnf26ybfzv968f3ye0mlcem
+YOUTUBE_PROXY_USERNAME=pclffufy
+YOUTUBE_PROXY_PASSWORD=0tmsp6ud1whi
+YOUTUBE_PROXY_HOST=142.111.48.253
+YOUTUBE_PROXY_PORT=7030
 
 # Gemini AI (Optional)
 GEMINI_API_KEY=your-gemini-api-key-here
@@ -84,10 +86,10 @@ gunicorn tubescript_ai.wsgi:application --bind 0.0.0.0:8000
 ```nginx
 server {
     listen 80;
-    server_name yourdomain.com;
+    server_name youtubesummarypro.com www.youtubesummarypro.com;
     
     location /static/ {
-        alias /path/to/your/project/staticfiles/;
+        alias /websites/t_nw/staticfiles/;
     }
     
     location / {

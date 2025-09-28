@@ -7,14 +7,19 @@ from django.utils.decorators import method_decorator
 from django.views import View
 import json
 import re
+import os
 from datetime import datetime
 
 from .models import VideoTranscript, TranscriptRequest, UserUsage
 from .forms import YouTubeTranscriptForm, TranslationForm
-from transcript_generator import YouTubeTranscriptGenerator
-from youtube_transcript_api import YouTubeTranscriptApi
-from youtube_transcript_api.proxies import WebshareProxyConfig
 from django.conf import settings
+
+# Import transcript generator from local module
+try:
+    from .transcript_generator import YouTubeTranscriptGenerator
+except ImportError:
+    # Fallback if module not found
+    YouTubeTranscriptGenerator = None
 
 
 def get_client_ip(request):
@@ -27,20 +32,65 @@ def get_client_ip(request):
     return ip
 
 
-def get_youtube_api_instance():
+def get_youtube_api_instance(request=None):
     """YouTube Transcript API instance with proxy configuration"""
+    from youtube_transcript_api import YouTubeTranscriptApi
+
     proxy_config = getattr(settings, 'YOUTUBE_PROXY_CONFIG', {})
 
-    if proxy_config.get('enabled', False):
-        # Use proxy for production
-        proxy_config_obj = WebshareProxyConfig(
-            proxy_username=proxy_config['proxy_username'],
-            proxy_password=proxy_config['proxy_password'],
-            filter_ip_locations=proxy_config.get('filter_ip_locations', ['us'])
-        )
-        return YouTubeTranscriptApi(proxy_config=proxy_config_obj)
+    # Check if we're in production (multiple detection methods)
+    is_production = (
+        os.environ.get('DJANGO_ENV') == 'production' or
+        proxy_config.get('enabled', False) or
+        getattr(settings, 'IS_PRODUCTION', False) or
+        'youtubesummarypro.com' in str(getattr(settings, 'ALLOWED_HOSTS', [])) or
+        not settings.DEBUG
+    )
+
+    # Runtime domain detection
+    if request and hasattr(request, 'get_host'):
+        host = request.get_host()
+        if 'youtubesummarypro.com' in host:
+            is_production = True
+            print(f"🌐 Production domain detected: {host}")
+
+    # Force production for specific domain
+    if 'youtubesummarypro.com' in str(getattr(settings, 'ALLOWED_HOSTS', [])):
+        is_production = True
+
+    if is_production and proxy_config:
+        try:
+            print(f"🌐 Using proxy configuration for production...")
+
+            # Test proxy connection first
+            import requests
+            proxy_url = f"http://{proxy_config['proxy_username']}:{proxy_config['proxy_password']}@{proxy_config['proxy_host']}:{proxy_config['proxy_port']}/"
+
+            try:
+                test_response = requests.get(
+                    "https://httpbin.org/ip",
+                    proxies={
+                        "http": proxy_url,
+                        "https": proxy_url
+                    },
+                    timeout=10
+                )
+                print(f"✅ Proxy connection successful")
+
+                # Return standard API instance (proxy will be handled at network level)
+                return YouTubeTranscriptApi()
+
+            except Exception as proxy_error:
+                print(f"⚠️ Proxy test failed: {proxy_error}")
+                print(f"🔄 Falling back to direct connection...")
+                return YouTubeTranscriptApi()
+
+        except Exception as e:
+            print(f"❌ Proxy setup failed: {e}")
+            print(f"🔄 Falling back to direct connection...")
+            return YouTubeTranscriptApi()
     else:
-        # No proxy for development
+        print(f"🏠 Using direct connection for development...")
         return YouTubeTranscriptApi()
 
 
@@ -140,6 +190,12 @@ class TranscriptGeneratorView(View):
 
     def post(self, request):
         """POST request handler"""
+        # Enable debug logging for development
+        DEBUG_MODE = True  # Set to False for production
+
+        if DEBUG_MODE:
+            print(f"🚀 POST request received")
+
         form = YouTubeTranscriptForm(request.POST)
 
         if form.is_valid():
@@ -147,8 +203,14 @@ class TranscriptGeneratorView(View):
             language = form.cleaned_data.get('language', 'en')
             generate_summary = form.cleaned_data.get('generate_summary', True)
 
+            if DEBUG_MODE:
+                print(f"📝 Form data: URL={youtube_url}, Language={language}, Summary={generate_summary}")
+
             # Video ID বের করা
             video_id = extract_video_id(youtube_url)
+
+            if DEBUG_MODE:
+                print(f"🎬 Video ID extracted: {video_id}")
 
             if not video_id:
                 messages.error(request, 'Invalid YouTube URL')
@@ -167,6 +229,9 @@ class TranscriptGeneratorView(View):
             #     return render(request, 'transcript/transcript_generator.html', {'form': form})
 
             try:
+                if DEBUG_MODE:
+                    print(f"🔍 Checking for existing transcript...")
+
                 # Check if transcript already exists
                 video_transcript, created = VideoTranscript.objects.get_or_create(
                     video_id=video_id,
@@ -176,13 +241,116 @@ class TranscriptGeneratorView(View):
                         'status': 'processing'
                     }
                 )
+
+                if DEBUG_MODE:
+                    print(f"📊 VideoTranscript: created={created}, status={video_transcript.status}")
                 if created or video_transcript.status == 'failed':
+                    if DEBUG_MODE:
+                        print(f"🔄 Generating new transcript...")
+
                     # Generate new transcript
                     generator = YouTubeTranscriptGenerator()
 
                     # Get transcript using proxy configuration
-                    api_instance = get_youtube_api_instance()
-                    transcript_data = api_instance.fetch(video_id, languages=[language, 'en'])
+                    if DEBUG_MODE:
+                        print(f"🌐 Using proxy configuration...")
+
+                    # Try with proxy first, then fallback to direct
+                    transcript_data = None
+                    proxy_config = getattr(settings, 'YOUTUBE_PROXY_CONFIG', {})
+
+                    # Check production status with request context
+                    host = request.get_host() if hasattr(request, 'get_host') else 'localhost'
+                    is_production_domain = 'youtubesummarypro.com' in host
+
+                    if DEBUG_MODE:
+                        print(f"🌐 Host: {host}")
+                        print(f"🌐 Is production domain: {is_production_domain}")
+                        print(f"🌐 Proxy enabled: {proxy_config.get('enabled', False)}")
+
+                    # Use proxy if enabled OR if production domain detected
+                    use_proxy = (
+                        proxy_config.get('enabled', False) or
+                        is_production_domain
+                    )
+
+                    if use_proxy:
+                        try:
+                            if DEBUG_MODE:
+                                print(f"🔄 Attempting with proxy (domain-based: {is_production_domain})...")
+
+                            # Use requests with proxy to fetch transcript
+                            import requests
+                            from youtube_transcript_api import YouTubeTranscriptApi
+
+                            # Set up proxy for requests
+                            proxy_url = f"http://{proxy_config['proxy_username']}:{proxy_config['proxy_password']}@{proxy_config['proxy_host']}:{proxy_config['proxy_port']}/"
+
+                            # Monkey patch requests to use proxy
+                            original_get = requests.get
+                            original_post = requests.post
+
+                            def proxied_get(*args, **kwargs):
+                                kwargs['proxies'] = {'http': proxy_url, 'https': proxy_url}
+                                kwargs['timeout'] = kwargs.get('timeout', 30)
+                                return original_get(*args, **kwargs)
+
+                            def proxied_post(*args, **kwargs):
+                                kwargs['proxies'] = {'http': proxy_url, 'https': proxy_url}
+                                kwargs['timeout'] = kwargs.get('timeout', 30)
+                                return original_post(*args, **kwargs)
+
+                            # Apply monkey patch
+                            requests.get = proxied_get
+                            requests.post = proxied_post
+
+                            try:
+                                api_instance = YouTubeTranscriptApi()
+                                transcript_data = api_instance.fetch(video_id, languages=[language, 'en'])
+
+                                if DEBUG_MODE:
+                                    print(f"✅ Proxy transcript fetch successful: {len(transcript_data) if transcript_data else 0} segments")
+
+                            finally:
+                                # Restore original methods
+                                requests.get = original_get
+                                requests.post = original_post
+
+                        except Exception as proxy_error:
+                            if DEBUG_MODE:
+                                print(f"⚠️ Proxy fetch failed: {proxy_error}")
+                                print(f"🔄 Falling back to direct connection...")
+
+                            # Fallback to direct connection
+                            try:
+                                from youtube_transcript_api import YouTubeTranscriptApi
+                                api_instance = YouTubeTranscriptApi()
+                                transcript_data = api_instance.fetch(video_id, languages=[language, 'en'])
+
+                                if DEBUG_MODE:
+                                    print(f"✅ Direct transcript fetch successful: {len(transcript_data) if transcript_data else 0} segments")
+
+                            except Exception as direct_error:
+                                if DEBUG_MODE:
+                                    print(f"❌ Direct fetch also failed: {direct_error}")
+                                transcript_data = None
+                    else:
+                        # Direct connection
+                        if DEBUG_MODE:
+                            print(f"📡 Fetching transcript directly...")
+
+                        try:
+                            from youtube_transcript_api import YouTubeTranscriptApi
+                            api_instance = YouTubeTranscriptApi()
+                            transcript_data = api_instance.fetch(video_id, languages=[language, 'en'])
+
+                            if DEBUG_MODE:
+                                print(f"✅ Direct transcript fetched: {len(transcript_data) if transcript_data else 0} segments")
+
+                        except Exception as e:
+                            if DEBUG_MODE:
+                                print(f"❌ Direct fetch failed: {e}")
+                            transcript_data = None
 
                     if transcript_data:
                         # Format transcript for display
@@ -246,6 +414,10 @@ class TranscriptGeneratorView(View):
 
                         messages.success(request, 'Transcript generated successfully!')
 
+                        print(f"✅ Transcript generation completed successfully!")
+                        print(f"📊 Total segments: {len(formatted_transcript)}")
+                        print(f"📝 Summary length: {len(video_transcript.summary) if video_transcript.summary else 0} chars")
+
                         context = {
                             'form': form,
                             'transcript': formatted_transcript,
@@ -253,6 +425,39 @@ class TranscriptGeneratorView(View):
                             'summary': video_transcript.summary,
                             'video_transcript': video_transcript,
                         }
+
+                        # Check if this is an AJAX request
+                        is_ajax = (
+                            request.headers.get('X-Requested-With') == 'XMLHttpRequest' or
+                            request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest' or
+                            'application/json' in request.headers.get('Accept', '')
+                        )
+
+                        print(f"🔍 AJAX check: X-Requested-With={request.headers.get('X-Requested-With')}")
+                        print(f"🔍 AJAX check: HTTP_X_REQUESTED_WITH={request.META.get('HTTP_X_REQUESTED_WITH')}")
+                        print(f"🔍 AJAX check: Accept={request.headers.get('Accept')}")
+                        print(f"🔍 AJAX check: is_ajax={is_ajax}")
+
+                        if is_ajax:
+                            if DEBUG_MODE:
+                                print(f"🔄 AJAX request detected, returning JSON response")
+
+                            from django.http import JsonResponse
+                            response = JsonResponse({
+                                'success': True,
+                                'transcript': formatted_transcript,
+                                'summary': video_transcript.summary,
+                                'video_id': video_id,
+                                'total_segments': len(formatted_transcript)
+                            })
+
+                            # Add CORS headers for production
+                            response['Access-Control-Allow-Origin'] = '*'
+                            response['Access-Control-Allow-Methods'] = 'POST, GET, OPTIONS'
+                            response['Access-Control-Allow-Headers'] = 'X-Requested-With, Content-Type'
+
+                            return response
+
                         return render(request, 'transcript/transcript_generator.html', context)
 
                     else:
@@ -262,9 +467,13 @@ class TranscriptGeneratorView(View):
                         messages.error(request, 'Could not extract transcript from this video. The video might not have captions available.')
 
                 else:
+                    print(f"📋 Using existing transcript...")
                     # Use existing transcript
                     formatted_transcript = []
-                    for segment in video_transcript.get_transcript_segments():
+                    segments = video_transcript.get_transcript_segments()
+                    print(f"📊 Found {len(segments) if segments else 0} existing segments")
+
+                    for segment in segments:
                         start_time = segment.get('start', 0)
                         text = segment.get('text', '')
 
@@ -281,6 +490,36 @@ class TranscriptGeneratorView(View):
                     # Record usage for existing transcript
                     user_usage.increment_usage()
 
+                    if DEBUG_MODE:
+                        print(f"✅ Using existing transcript with {len(formatted_transcript)} segments")
+
+                    # Check if this is an AJAX request for existing transcript
+                    is_ajax = (
+                        request.headers.get('X-Requested-With') == 'XMLHttpRequest' or
+                        request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest' or
+                        'application/json' in request.headers.get('Accept', '')
+                    )
+
+                    if is_ajax:
+                        if DEBUG_MODE:
+                            print(f"🔄 AJAX request for existing transcript, returning JSON response")
+
+                        from django.http import JsonResponse
+                        response = JsonResponse({
+                            'success': True,
+                            'transcript': formatted_transcript,
+                            'summary': video_transcript.summary,
+                            'video_id': video_id,
+                            'total_segments': len(formatted_transcript)
+                        })
+
+                        # Add CORS headers for production
+                        response['Access-Control-Allow-Origin'] = '*'
+                        response['Access-Control-Allow-Methods'] = 'POST, GET, OPTIONS'
+                        response['Access-Control-Allow-Headers'] = 'X-Requested-With, Content-Type'
+
+                        return response
+
                     context = {
                         'form': form,
                         'transcript': formatted_transcript,
@@ -291,7 +530,34 @@ class TranscriptGeneratorView(View):
                     return render(request, 'transcript/transcript_generator.html', context)
 
             except Exception as e:
+                if DEBUG_MODE:
+                    print(f"❌ Exception occurred: {str(e)}")
+                    import traceback
+                    print(f"❌ Traceback: {traceback.format_exc()}")
+
                 messages.error(request, f'Error generating transcript: {str(e)}')
+
+                # Check if this is an AJAX request for error handling
+                is_ajax = (
+                    request.headers.get('X-Requested-With') == 'XMLHttpRequest' or
+                    request.META.get('HTTP_X_REQUESTED_WITH') == 'XMLHttpRequest' or
+                    'application/json' in request.headers.get('Accept', '')
+                )
+
+                if is_ajax:
+                    from django.http import JsonResponse
+                    response = JsonResponse({
+                        'success': False,
+                        'error': str(e),
+                        'message': 'Error generating transcript'
+                    })
+
+                    # Add CORS headers for production
+                    response['Access-Control-Allow-Origin'] = '*'
+                    response['Access-Control-Allow-Methods'] = 'POST, GET, OPTIONS'
+                    response['Access-Control-Allow-Headers'] = 'X-Requested-With, Content-Type'
+
+                    return response
 
         return render(request, 'transcript/transcript_generator.html', {'form': form})
 

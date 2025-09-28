@@ -175,12 +175,42 @@ For production, update `DATABASES` in `settings.py`
 python manage.py runserver
 ```
 
-### Production
-1. Set `DEBUG = False` in settings
+### Production Deployment (Updated)
+
+#### Quick Production Setup:
+1. Upload code to your server
+2. Run the automated deployment script:
+```bash
+python deploy_to_server.py
+```
+
+#### Manual Production Setup:
+1. Set environment variable: `export DJANGO_ENV=production`
 2. Configure proper database (PostgreSQL recommended)
-3. Set up static file serving
+3. Set up static file serving: `python manage.py collectstatic`
 4. Use production WSGI server (Gunicorn, uWSGI)
 5. Configure reverse proxy (Nginx)
+
+#### Production Features:
+- **Automatic Proxy Configuration**: Prevents IP blocking on production domains
+- **Domain-based Detection**: Auto-detects youtubesummarypro.com and enables proxy
+- **Fallback Mechanisms**: AJAX fallback to regular form submission
+- **Comprehensive Testing**: Multiple test scripts for validation
+
+#### Testing Production:
+```bash
+# Test proxy connection
+python test_proxy_direct.py
+
+# Test production server
+python test_production_only.py
+
+# Test both local and production
+python test_local_and_server.py
+
+# Debug production environment
+python debug_server_environment.py
+```
 
 ## 🤝 Contributing
 

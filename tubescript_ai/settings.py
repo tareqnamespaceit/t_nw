@@ -132,10 +132,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # YouTube Transcript API Proxy Configuration
 YOUTUBE_PROXY_CONFIG = {
-    'enabled': False,  # Set to True for production deployment
-    'proxy_username': 'youtube_transcript',
-    'proxy_password': '2ojqrmjhaf3dhwjzyxnf26ybfzv968f3ye0mlcem',
-    'filter_ip_locations': ['de', 'us']
+    'enabled': True,  # Always enabled - will be controlled by domain detection
+    'proxy_username': 'pclffufy',
+    'proxy_password': '0tmsp6ud1whi',
+    'proxy_host': '142.111.48.253',
+    'proxy_port': '7030',
+    'filter_ip_locations': ['us', 'de']
 }
 
 # Gemini AI Configuration
@@ -143,6 +145,42 @@ GEMINI_API_KEY = None  # Add your Gemini API key here for production
 
 # Environment-based settings
 import os
-if os.environ.get('DJANGO_ENV') == 'production':
+
+# Auto-detect production environment
+IS_PRODUCTION = (
+    os.environ.get('DJANGO_ENV') == 'production' or
+    'youtubesummarypro.com' in str(ALLOWED_HOSTS) or
+    os.environ.get('SERVER_NAME') == 'youtubesummarypro.com' or
+    not DEBUG
+)
+
+# Force enable proxy for youtubesummarypro.com domain
+if 'youtubesummarypro.com' in str(ALLOWED_HOSTS):
+    IS_PRODUCTION = True
+
+if IS_PRODUCTION:
+    print("🌐 Production environment detected - enabling proxy")
     YOUTUBE_PROXY_CONFIG['enabled'] = True
     GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
+
+    # Production security settings
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+
+    # CORS settings for production
+    CORS_ALLOW_ALL_ORIGINS = True  # Only for development, restrict in production
+    CORS_ALLOWED_HEADERS = [
+        'accept',
+        'accept-encoding',
+        'authorization',
+        'content-type',
+        'dnt',
+        'origin',
+        'user-agent',
+        'x-csrftoken',
+        'x-requested-with',
+    ]
+else:
+    print("🏠 Development environment detected - using direct connection")
+    YOUTUBE_PROXY_CONFIG['enabled'] = False

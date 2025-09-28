@@ -577,53 +577,258 @@ function submitFormWithAjax() {
     const form = document.getElementById('transcript-form');
     const formData = new FormData(form);
 
-    fetch('/', {
+    console.log('🚀 Submitting form via AJAX...');
+    console.log('🌐 Current URL:', window.location.href);
+    console.log('📤 Form data:', Object.fromEntries(formData));
+
+    // Try AJAX first, fallback to regular form submission
+    const submitUrl = window.location.origin + '/';
+
+    fetch(submitUrl, {
         method: 'POST',
         body: formData,
         headers: {
-            'X-Requested-With': 'XMLHttpRequest'
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/html, */*'
+        },
+        credentials: 'same-origin'  // Include cookies for CSRF
+    })
+    .then(response => {
+        console.log('📡 Response received:', response.status, response.statusText);
+        console.log('🔍 Response URL:', response.url);
+        console.log('📋 Response headers:', [...response.headers.entries()]);
+
+        // Check if response is JSON
+        const contentType = response.headers.get('content-type');
+        console.log('📄 Content-Type:', contentType);
+
+        if (contentType && contentType.includes('application/json')) {
+            console.log('✅ Processing as JSON response');
+            return response.json();
+        } else {
+            console.log('📄 Processing as HTML response');
+            return response.text();
         }
     })
-    .then(response => response.text())
-    .then(html => {
-        // Parse the response and update the page
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, 'text/html');
+    .then(data => {
+        console.log('📊 Data received type:', typeof data);
+        console.log('📊 Data content preview:', typeof data === 'string' ? data.substring(0, 200) + '...' : data);
 
-        // Update transcript section
-        const newTranscriptContainer = doc.getElementById('transcript-container');
-        if (newTranscriptContainer) {
-            document.getElementById('transcript-container').innerHTML = newTranscriptContainer.innerHTML;
+        if (typeof data === 'object' && data !== null) {
+            if (data.success) {
+                // Handle successful JSON response
+                console.log('✅ JSON response with transcript data');
+                console.log('📊 JSON data keys:', Object.keys(data));
+                console.log('📊 Transcript segments count:', data.transcript ? data.transcript.length : 0);
+
+                updateTranscriptDisplay(data);
+                showNotification('Transcript and summary generated successfully!', 'success');
+
+            } else {
+                // Handle JSON error response
+                console.log('❌ JSON error response:', data);
+                const errorMessage = data.error || data.message || 'Unknown error occurred';
+                showNotification('Error: ' + errorMessage, 'error');
+
+                // Show error in containers
+                document.getElementById('transcript-container').innerHTML = `
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-exclamation-circle text-4xl mb-2 text-red-500"></i>
+                        <p class="font-semibold text-red-600">Transcript Generation Failed</p>
+                        <p class="text-sm mt-2">${errorMessage}</p>
+                        <button onclick="startTranscriptGeneration(document.getElementById('id_youtube_url').value)"
+                                class="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                            <i class="fas fa-retry mr-2"></i>Try Again
+                        </button>
+                    </div>
+                `;
+
+                document.getElementById('summary-container').innerHTML = `
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-exclamation-circle text-4xl mb-2 text-red-500"></i>
+                        <p>Summary generation failed.</p>
+                    </div>
+                `;
+            }
+
+        } else if (typeof data === 'string') {
+            // Handle HTML response (fallback)
+            console.log('📄 HTML response, parsing...');
+
+            try {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(data, 'text/html');
+
+                // Check for error messages first
+                const errorMessages = doc.querySelectorAll('.alert-danger, .error-message');
+                if (errorMessages.length > 0) {
+                    console.log('❌ Error messages found in response');
+                    errorMessages.forEach(msg => console.log('Error:', msg.textContent));
+                    showNotification('Error: ' + errorMessages[0].textContent, 'error');
+                    return;
+                }
+
+                // Update transcript section
+                const newTranscriptContainer = doc.getElementById('transcript-container');
+                if (newTranscriptContainer && newTranscriptContainer.innerHTML.trim()) {
+                    document.getElementById('transcript-container').innerHTML = newTranscriptContainer.innerHTML;
+                    console.log('📝 Transcript container updated from HTML');
+                } else {
+                    console.log('❌ No transcript container found in HTML response');
+                }
+
+                // Update summary section
+                const newSummaryContainer = doc.getElementById('summary-container');
+                if (newSummaryContainer && newSummaryContainer.innerHTML.trim()) {
+                    document.getElementById('summary-container').innerHTML = newSummaryContainer.innerHTML;
+                    console.log('🧠 Summary container updated from HTML');
+                } else {
+                    console.log('❌ No summary container found in HTML response');
+                }
+
+                // Check if we actually got transcript data
+                const transcriptSegments = doc.querySelectorAll('.transcript-segment');
+                if (transcriptSegments.length > 0) {
+                    console.log(`✅ Found ${transcriptSegments.length} transcript segments in HTML`);
+                    showNotification('Transcript and summary generated successfully!', 'success');
+                } else {
+                    console.log('❌ No transcript segments found in HTML response');
+                    showNotification('Transcript generation completed but no segments found', 'warning');
+                }
+
+            } catch (parseError) {
+                console.error('❌ Error parsing HTML response:', parseError);
+                showNotification('Error parsing server response', 'error');
+            }
+
+        } else {
+            console.log('❌ Unexpected response format:', typeof data, data);
+            showNotification('Unexpected response format from server', 'error');
         }
-
-        // Update summary section
-        const newSummaryContainer = doc.getElementById('summary-container');
-        if (newSummaryContainer) {
-            document.getElementById('summary-container').innerHTML = newSummaryContainer.innerHTML;
-        }
-
-        // Show success message
-        showNotification('Transcript and summary generated successfully!', 'success');
     })
     .catch(error => {
-        console.error('Error:', error);
-        showNotification('Failed to generate transcript. Please try again.', 'error');
+        console.error('❌ AJAX Error:', error);
+        console.error('❌ Error details:', {
+            name: error.name,
+            message: error.message,
+            stack: error.stack
+        });
 
-        // Reset to placeholder state
-        document.getElementById('transcript-container').innerHTML = `
-            <div class="text-center text-gray-500 py-8">
-                <i class="fas fa-file-text text-4xl mb-2"></i>
-                <p>Failed to generate transcript. Please try again.</p>
-            </div>
-        `;
+        console.log('🔄 AJAX failed, trying fallback form submission...');
 
-        document.getElementById('summary-container').innerHTML = `
-            <div class="text-center text-gray-500 py-8">
-                <i class="fas fa-brain text-4xl mb-2"></i>
-                <p>Summary generation failed.</p>
-            </div>
-        `;
+        // Fallback: Submit form normally if AJAX fails
+        showNotification('AJAX failed, trying regular form submission...', 'warning');
+
+        // Remove AJAX headers and submit normally
+        const form = document.getElementById('transcript-form');
+        if (form) {
+            console.log('📤 Submitting form normally as fallback...');
+            form.submit();
+        } else {
+            console.error('❌ Form not found for fallback submission');
+
+            // Show error state
+            showNotification('Failed to submit form. Please refresh the page and try again.', 'error');
+
+            document.getElementById('transcript-container').innerHTML = `
+                <div class="text-center text-gray-500 py-8">
+                    <i class="fas fa-exclamation-triangle text-4xl mb-2 text-red-500"></i>
+                    <p class="font-semibold text-red-600">Submission Failed</p>
+                    <p class="text-sm mt-2">Unable to submit the form. Please refresh the page and try again.</p>
+                    <div class="mt-4 space-x-2">
+                        <button onclick="location.reload()" class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+                            <i class="fas fa-refresh mr-2"></i>Reload Page
+                        </button>
+                        <button onclick="startTranscriptGeneration(document.getElementById('id_youtube_url').value)"
+                                class="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600">
+                            <i class="fas fa-retry mr-2"></i>Try Again
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('summary-container').innerHTML = `
+                <div class="text-center text-gray-500 py-8">
+                    <i class="fas fa-exclamation-triangle text-4xl mb-2 text-red-500"></i>
+                    <p>Summary generation failed.</p>
+                </div>
+            `;
+        }
     });
+}
+
+// Update transcript display with JSON data
+function updateTranscriptDisplay(data) {
+    console.log('🔄 Updating transcript display...');
+
+    // Update transcript container
+    const transcriptContainer = document.getElementById('transcript-container');
+    if (data.transcript && data.transcript.length > 0) {
+        let transcriptHTML = '';
+
+        data.transcript.forEach((segment, index) => {
+            transcriptHTML += `
+                <div class="transcript-segment p-3 hover:bg-gray-50 border-b border-gray-100 cursor-pointer"
+                     onclick="seekToTime(${segment.start})" data-time="${segment.start}">
+                    <div class="flex items-start space-x-3">
+                        <span class="timestamp text-blue-600 font-mono text-sm font-medium min-w-[60px]">
+                            ${segment.timestamp}
+                        </span>
+                        <span class="text-gray-800 leading-relaxed flex-1">
+                            ${segment.text}
+                        </span>
+                    </div>
+                </div>
+            `;
+        });
+
+        transcriptContainer.innerHTML = `
+            <div class="transcript-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        📝 Transcript (${data.total_segments} segments)
+                    </h3>
+                    <div class="flex space-x-2">
+                        <button onclick="copyTranscriptText()" class="btn-secondary text-sm">
+                            <i class="fas fa-copy mr-1"></i> Copy
+                        </button>
+                        <button onclick="downloadTranscript('txt')" class="btn-secondary text-sm">
+                            <i class="fas fa-download mr-1"></i> Download
+                        </button>
+                    </div>
+                </div>
+                <div class="transcript-segments max-h-96 overflow-y-auto border border-gray-200 rounded-lg">
+                    ${transcriptHTML}
+                </div>
+            </div>
+        `;
+
+        console.log(`✅ Transcript updated with ${data.total_segments} segments`);
+    }
+
+    // Update summary container
+    const summaryContainer = document.getElementById('summary-container');
+    if (data.summary) {
+        summaryContainer.innerHTML = `
+            <div class="summary-content">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        🧠 AI Summary
+                    </h3>
+                    <button onclick="copySummaryText()" class="btn-secondary text-sm">
+                        <i class="fas fa-copy mr-1"></i> Copy Summary
+                    </button>
+                </div>
+                <div class="summary-text bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-lg border border-blue-200">
+                    <div class="prose prose-sm max-w-none">
+                        ${data.summary.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        console.log('✅ Summary updated');
+    }
 }
 
 // Extract video ID from URL
