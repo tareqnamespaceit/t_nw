@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}TubeScript AI - YouTube Transcript Generator{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Custom Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'primary': '#4F46E5',
+                        'primary-dark': '#3730A3',
+                        'dark': '#1F2937',
+                        'light-gray': '#6B7280',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Base Styles -->
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #E5E7EB;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #3730A3 0%, #6D28D9 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3);
+        }
+        
+        .input-field {
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.1);
+        }
+        
+        /* Loading animation */
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4F46E5;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Gradient background */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        /* Custom scrollbar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #4F46E5;
+            border-radius: 3px;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #3730A3;
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-r from-primary to-purple-600 rounded-lg flex items-center justify-center">
+                        <i class="fab fa-youtube text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-dark">TubeScript AI</h1>
+                        <p class="text-xs text-light-gray">YouTube Transcript Generator</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation Links -->
+                <div class="hidden md:flex items-center space-x-6">
+                    <a href="/" class="text-light-gray hover:text-primary transition-colors" onclick="return handleNavigation(event, '/')">Home</a>
+                    <a href="#features" class="text-light-gray hover:text-primary transition-colors">Features</a>
+                    <a href="#about" class="text-light-gray hover:text-primary transition-colors">About</a>
+                    <a href="#contact" class="text-light-gray hover:text-primary transition-colors">Contact</a>
+                </div>
+                
+                <!-- Mobile menu button -->
+                <div class="md:hidden">
+                    <button type="button" class="text-light-gray hover:text-primary">
+                        <i class="fas fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="flex-1">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-16">
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Company Info -->
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-r from-primary to-purple-600 rounded-lg flex items-center justify-center">
+                            <i class="fab fa-youtube text-white text-sm"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-dark">TubeScript AI</h3>
+                    </div>
+                    <p class="text-light-gray mb-4">
+                        Professional YouTube transcript generator and AI summarizer. Convert any YouTube video to text with AI-powered transcription and intelligent summarization.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-light-gray hover:text-primary transition-colors">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-light-gray hover:text-primary transition-colors">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="#" class="text-light-gray hover:text-primary transition-colors">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="text-dark font-semibold mb-4">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="/" class="text-light-gray hover:text-primary transition-colors">Home</a></li>
+                        <li><a href="#features" class="text-light-gray hover:text-primary transition-colors">Features</a></li>
+                        <li><a href="#pricing" class="text-light-gray hover:text-primary transition-colors">Pricing</a></li>
+                        <li><a href="#faq" class="text-light-gray hover:text-primary transition-colors">FAQ</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Support -->
+                <div>
+                    <h4 class="text-dark font-semibold mb-4">Support</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#help" class="text-light-gray hover:text-primary transition-colors">Help Center</a></li>
+                        <li><a href="#contact" class="text-light-gray hover:text-primary transition-colors">Contact Us</a></li>
+                        <li><a href="#privacy" class="text-light-gray hover:text-primary transition-colors">Privacy Policy</a></li>
+                        <li><a href="#terms" class="text-light-gray hover:text-primary transition-colors">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-200 mt-8 pt-8 text-center">
+                <p class="text-light-gray">
+                    © 2025 TubeScript AI. All rights reserved. Made with ❤️ for content creators.
+                </p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- JavaScript -->
+    <script>
+        // Global JavaScript functions
+        function showLoading() {
+            document.getElementById('loading-section')?.style.setProperty('display', 'block');
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading-section')?.style.setProperty('display', 'none');
+        }
+        
+        function showResults() {
+            document.getElementById('results-section')?.style.setProperty('display', 'block');
+        }
+        
+        function hideResults() {
+            document.getElementById('results-section')?.style.setProperty('display', 'none');
+        }
+        
+        // Copy to clipboard function
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                // Show success message
+                showNotification('Copied to clipboard!', 'success');
+            }, function(err) {
+                console.error('Could not copy text: ', err);
+                showNotification('Failed to copy to clipboard', 'error');
+            });
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg transition-all duration-300 ${
+                type === 'success' ? 'bg-green-500 text-white' :
+                type === 'error' ? 'bg-red-500 text-white' :
+                'bg-blue-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Navigation handler to prevent unnecessary page reloads
+        function handleNavigation(event, url) {
+            // If we're already on the home page, don't reload
+            if (window.location.pathname === '/' && url === '/') {
+                event.preventDefault();
+
+                // Scroll to top smoothly
+                window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                });
+
+                // Clear any existing transcript results
+                const resultsSection = document.getElementById('results-section');
+                if (resultsSection) {
+                    resultsSection.style.display = 'none';
+                }
+
+                // Clear form
+                const form = document.getElementById('transcript-form');
+                if (form) {
+                    form.reset();
+                }
+
+                return false;
+            }
+
+            // Allow normal navigation for other cases
+            return true;
+        }
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

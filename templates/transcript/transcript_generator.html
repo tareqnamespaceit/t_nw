@@ -1,0 +1,884 @@
+{% extends 'base.html' %}
+{% load widget_tweaks %}
+
+{% block title %}YouTube Video Transcript & AI Summarizer - TubeScript AI{% endblock %}
+
+{% block extra_head %}
+<!-- SEO Meta Tags -->
+<meta name="description" content="Generate accurate YouTube transcripts and AI-powered summaries instantly. Professional online tool with automatic transcript extraction and AI fallback. Download, copy, and share transcripts easily.">
+<meta name="keywords" content="youtube transcript, video transcript generator, ai summarizer, youtube to text, video transcription, automatic subtitles, youtube captions, video summary, transcript download, youtube video to text, ai video summarizer">
+<meta name="author" content="TubeScript AI">
+<meta name="robots" content="index, follow">
+<meta name="language" content="English">
+<meta name="revisit-after" content="7 days">
+<meta name="distribution" content="global">
+<meta name="rating" content="general">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Additional SEO Meta Tags -->
+<meta name="theme-color" content="#4F46E5">
+<meta name="msapplication-TileColor" content="#4F46E5">
+<meta name="application-name" content="TubeScript AI">
+<meta name="apple-mobile-web-app-title" content="TubeScript AI">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<!-- Geo Tags -->
+<meta name="geo.region" content="US">
+<meta name="geo.placename" content="United States">
+<meta name="geo.position" content="39.78373;-100.445882">
+<meta name="ICBM" content="39.78373, -100.445882">
+
+<!-- Open Graph Meta Tags -->
+<meta property="og:title" content="YouTube Transcript Generator & AI Summarizer - TubeScript AI">
+<meta property="og:description" content="Convert any YouTube video to text with our AI-powered transcript generator. Get accurate transcripts and intelligent summaries in seconds. Professional tool with advanced features.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta property="og:site_name" content="TubeScript AI">
+<meta property="og:locale" content="en_US">
+
+<!-- Twitter Card Meta Tags -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@TubeScriptAI">
+<meta name="twitter:creator" content="@TubeScriptAI">
+<meta name="twitter:title" content="YouTube Transcript Generator & AI Summarizer - TubeScript AI">
+<meta name="twitter:description" content="Convert any YouTube video to text with our AI-powered transcript generator. Get accurate transcripts and intelligent summaries in seconds. Professional tool with advanced features.">
+
+<!-- Canonical URL -->
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+
+<style>
+/* Summary formatting styles */
+.formatted-summary {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.7;
+}
+
+.formatted-summary .section-header {
+    border-left: 4px solid #3B82F6;
+    padding-left: 1rem;
+    margin: 1.5rem 0 1rem 0;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+.formatted-summary .bullet-point {
+    position: relative;
+    padding-left: 1.5rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s ease;
+    font-size: 16px;
+}
+
+.formatted-summary .bullet-point:hover {
+    background-color: #f8fafc;
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+    margin-left: -0.5rem;
+    margin-right: -0.5rem;
+}
+
+.formatted-summary .bullet-point::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: #3B82F6;
+    font-weight: bold;
+    font-size: 1.2em;
+}
+
+.formatted-summary strong {
+    background: linear-gradient(120deg, #dbeafe 0%, #fef3c7 100%);
+    padding: 0.1rem 0.3rem;
+    border-radius: 0.25rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.formatted-summary p {
+    text-align: justify;
+    hyphens: auto;
+}
+
+.formatted-summary .emoji-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    border-radius: 0.75rem;
+    border: 1px solid #cbd5e1;
+    margin: 1.5rem 0 1rem 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.formatted-summary .emoji-header i {
+    font-size: 1.25em;
+}
+
+/* Typing effect styles */
+.typing-cursor {
+    animation: blink 1s infinite;
+    color: #4F46E5;
+    font-weight: bold;
+}
+
+@keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+/* Translation loading styles */
+.translation-loading {
+    background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="py-12 px-4">
+    <div class="container mx-auto max-w-6xl">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-dark mb-3">YouTube Video Transcript & AI Summarizer</h1>
+            <p class="text-lg text-light-gray mb-4">Instantly convert any YouTube video to text with AI-powered transcription and intelligent summarization. Enjoy limited free access, then register for more!</p>
+            <div class="flex flex-wrap justify-center items-center gap-4 text-sm text-gray-600">
+                <span class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                    AI Powered
+                </span>
+                <span class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                    Limited Free Access
+                </span>
+                <span class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                    AI-Powered Accuracy
+                </span>
+                <span class="flex items-center">
+                    <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                    Instant Results
+                </span>
+            </div>
+        </div>
+
+        <div class="card p-8 mb-8">
+            <div class="flex space-x-2 mb-6">
+                <button type="button" class="flex-1 py-2 px-4 rounded-lg text-sm font-medium bg-primary text-white shadow-sm">
+                    <i class="fab fa-youtube mr-2"></i> YouTube Video Link
+                </button>
+                <button type="button" class="flex-1 py-2 px-4 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 cursor-not-allowed" disabled>
+                    <i class="fas fa-file-upload mr-2"></i> Local Video File
+                </button>
+            </div>
+
+            <form method="post" class="space-y-4" id="transcript-form">
+                {% csrf_token %}
+                <div class="flex items-center space-x-2 p-1">
+                    {% render_field form.youtube_url class="input-field flex-1 py-3 px-4 rounded-lg bg-gray-200 text-gray-800 border-2 border-gray-400 focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Enter the YouTube video link, for example: https://www.youtube.com/watch?v=example" %}
+                    {% if transcript %}
+                        <button id="generate-btn" type="button" disabled class="flex-shrink-0 rounded-lg px-4 py-3 bg-green-500 text-white border-2 border-green-700">
+                            Successfully Generate Transcript & Summarize
+                        </button>
+                    {% else %}
+                        <button id="generate-btn" type="button" class="btn-primary flex-shrink-0 bg-primary text-white border-2 border-primary-dark rounded-lg px-4 py-3">
+                            Generate Transcript & Summarize
+                        </button>
+                    {% endif %}
+                </div>
+            </form>
+
+            <div class="my-6">
+                <button type="button" onclick="document.getElementById('id_youtube_url').focus()" class="w-full bg-gray-200 text-gray-600 font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-gray-300 transition-colors">
+                    + Add Youtube Video Link
+                </button>
+            </div>
+            
+            <!-- Demo videos section -->
+            <h3 class="text-lg font-semibold text-dark mt-8 mb-4">Try with these examples:</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="relative group cursor-pointer" style="padding-bottom: 56.25%;" onclick="document.getElementById('id_youtube_url').value='https://www.youtube.com/watch?v=ddq8JIMhz7c'; startTranscriptGeneration('https://www.youtube.com/watch?v=ddq8JIMhz7c');">
+                    <img src="https://img.youtube.com/vi/ddq8JIMhz7c/mqdefault.jpg" alt="Video Thumbnail" class="absolute top-0 left-0 w-full h-full object-cover rounded-lg shadow-lg group-hover:shadow-xl transition-shadow">
+                    <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                        <i class="fas fa-play-circle text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="relative group cursor-pointer" style="padding-bottom: 56.25%;" onclick="document.getElementById('id_youtube_url').value='https://www.youtube.com/watch?v=eWRfhZUzrAc'; startTranscriptGeneration('https://www.youtube.com/watch?v=eWRfhZUzrAc');">
+                    <img src="https://img.youtube.com/vi/eWRfhZUzrAc/mqdefault.jpg" alt="Video Thumbnail" class="absolute top-0 left-0 w-full h-full object-cover rounded-lg shadow-lg group-hover:shadow-xl transition-shadow">
+                    <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                        <i class="fas fa-play-circle text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="relative group cursor-pointer" style="padding-bottom: 56.25%;" onclick="document.getElementById('id_youtube_url').value='https://www.youtube.com/watch?v=uxoCnxlxpIk'; startTranscriptGeneration('https://www.youtube.com/watch?v=uxoCnxlxpIk');">
+                    <img src="https://img.youtube.com/vi/uxoCnxlxpIk/mqdefault.jpg" alt="Video Thumbnail" class="absolute top-0 left-0 w-full h-full object-cover rounded-lg shadow-lg group-hover:shadow-xl transition-shadow">
+                    <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                        <i class="fas fa-play-circle text-white text-2xl"></i>
+                    </div>
+                </div>
+                <div class="relative group cursor-pointer" style="padding-bottom: 56.25%;" onclick="document.getElementById('id_youtube_url').value='https://www.youtube.com/watch?v=A5w-dEgIU1M'; startTranscriptGeneration('https://www.youtube.com/watch?v=A5w-dEgIU1M');">
+                    <img src="https://img.youtube.com/vi/A5w-dEgIU1M/mqdefault.jpg" alt="Video Thumbnail" class="absolute top-0 left-0 w-full h-full object-cover rounded-lg shadow-lg group-hover:shadow-xl transition-shadow">
+                    <div class="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
+                        <i class="fas fa-play-circle text-white text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if messages %}
+            <div class="mb-8">
+                {% for message in messages %}
+                    <div class="p-4 rounded-lg {% if message.tags == 'error' %}bg-red-50 border border-red-200 text-red-700{% else %}bg-green-50 border border-green-200 text-green-700{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Simple Loading Section -->
+        <div id="loading-section" class="card p-3 mb-4" style="display: none;">
+            <div class="text-center max-w-xs mx-auto">
+                <!-- Simple Loading Animation -->
+                <div class="mb-2">
+                    <div class="relative inline-flex items-center justify-center w-10 h-10 mb-2">
+                        <div class="absolute inset-0 rounded-full border-2 border-gray-200"></div>
+                        <div class="absolute inset-0 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
+                        <i class="fab fa-youtube text-primary text-xs"></i>
+                    </div>
+                </div>
+
+                <!-- Simple Status -->
+                <div class="mb-2">
+                    <p class="text-sm font-medium text-dark" id="loading-text">Loading Video...</p>
+                </div>
+
+                <!-- Simple Progress -->
+                <div class="mb-2">
+                    <div class="flex items-center justify-center space-x-1">
+                        <!-- Step 1: Video -->
+                        <div class="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center" id="step-1-icon">
+                            <i class="fas fa-spinner fa-spin text-xs"></i>
+                        </div>
+                        <div class="w-6 h-0.5 bg-gray-200" id="progress-line-1"></div>
+                        <!-- Step 2: Transcript -->
+                        <div class="w-5 h-5 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center" id="step-2-icon">
+                            <i class="fas fa-file-alt text-xs"></i>
+                        </div>
+                        <div class="w-6 h-0.5 bg-gray-200" id="progress-line-2"></div>
+                        <!-- Step 3: Summary -->
+                        <div class="w-5 h-5 rounded-full bg-gray-200 text-gray-400 flex items-center justify-center" id="step-3-icon">
+                            <i class="fas fa-brain text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video and Results Section -->
+        {% if transcript %}
+        <div id="results-section" class="card p-8" style="display: block;">
+        {% else %}
+        <div id="results-section" class="card p-8" style="display: none;">
+        {% endif %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Video Player -->
+                <div>
+                    <div class="mb-2" id="video-container">
+                        {% if video_id %}
+                            <iframe width="528" height="250" src="https://www.youtube.com/embed/{{ video_id }}?rel=0&modestbranding=1&enablejsapi=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen class="rounded-lg"></iframe>
+                        {% else %}
+                            <div class="w-full h-64 bg-gray-200 rounded-lg flex items-center justify-center" id="video-placeholder">
+                                <div class="text-center text-gray-500">
+                                    <i class="fas fa-video text-4xl mb-2"></i>
+                                    <p>Video will appear here</p>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex space-x-2 rounded-lg bg-gray-200 p-1">
+                                <button type="button" class="flex-1 flex items-center justify-center px-6 py-2 rounded-md text-sm font-medium bg-white text-primary shadow-sm">
+                                    <i class="fas fa-closed-captioning mr-2"></i> Transcript
+                                </button>
+                            </div>
+                            <div class="flex items-center space-x-4 text-gray-500">
+                                <i class="fas fa-copy cursor-pointer hover:text-primary" onclick="copyTranscript()" title="Copy transcript to clipboard"></i>
+                                <i class="fas fa-download cursor-pointer hover:text-primary" onclick="downloadTranscript()" title="Download transcript as text file"></i>
+                                <i class="fas fa-expand-arrows-alt cursor-pointer hover:text-primary" onclick="viewTranscriptFormatted()" title="View formatted transcript"></i>
+
+                                <!-- Translation Dropdown for Transcript -->
+                                <div class="relative inline-block">
+                                    <i class="fas fa-language cursor-pointer hover:text-primary" onclick="toggleTranscriptLanguageDropdown()" title="Translate transcript" id="transcript-translate-icon"></i>
+                                    <div id="transcript-language-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50 border border-gray-200 max-h-60 overflow-y-auto">
+                                        <div class="py-1">
+                                            <div class="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200">Select Language (180+ Available)</div>
+                                            <!-- Major World Languages -->
+                                            <button onclick="translateTranscript('en')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇺🇸 English</button>
+                                            <button onclick="translateTranscript('zh')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇨🇳 Chinese (Simplified)</button>
+                                            <button onclick="translateTranscript('zh-tw')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇹🇼 Chinese (Traditional)</button>
+                                            <button onclick="translateTranscript('hi')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Hindi</button>
+                                            <button onclick="translateTranscript('es')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇪🇸 Spanish</button>
+                                            <button onclick="translateTranscript('fr')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇫🇷 French</button>
+                                            <button onclick="translateTranscript('ar')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇸🇦 Arabic</button>
+                                            <button onclick="translateTranscript('bn')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇧🇩 Bengali</button>
+                                            <button onclick="translateTranscript('pt')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇧🇷 Portuguese</button>
+                                            <button onclick="translateTranscript('ru')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇷🇺 Russian</button>
+                                            <button onclick="translateTranscript('ja')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇯🇵 Japanese</button>
+                                            <button onclick="translateTranscript('pa')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Punjabi</button>
+                                            <button onclick="translateTranscript('de')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇩🇪 German</button>
+                                            <button onclick="translateTranscript('jw')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇩 Javanese</button>
+                                            <button onclick="translateTranscript('ko')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇰🇷 Korean</button>
+                                            <button onclick="translateTranscript('te')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Telugu</button>
+                                            <button onclick="translateTranscript('vi')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇻🇳 Vietnamese</button>
+                                            <button onclick="translateTranscript('mr')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Marathi</button>
+                                            <button onclick="translateTranscript('ta')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Tamil</button>
+                                            <button onclick="translateTranscript('ur')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇵🇰 Urdu</button>
+                                            <button onclick="translateTranscript('tr')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇹🇷 Turkish</button>
+                                            <button onclick="translateTranscript('it')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇹 Italian</button>
+                                            <button onclick="translateTranscript('th')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇹🇭 Thai</button>
+                                            <button onclick="translateTranscript('gu')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Gujarati</button>
+                                            <button onclick="translateTranscript('pl')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇵🇱 Polish</button>
+                                            <button onclick="translateTranscript('uk')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇺🇦 Ukrainian</button>
+                                            <button onclick="translateTranscript('fa')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇷 Persian</button>
+                                            <button onclick="translateTranscript('ml')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Malayalam</button>
+                                            <button onclick="translateTranscript('kn')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Kannada</button>
+                                            <button onclick="translateTranscript('or')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Odia</button>
+                                            <button onclick="translateTranscript('my')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇲🇲 Myanmar</button>
+                                            <button onclick="translateTranscript('ne')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇳🇵 Nepali</button>
+                                            <button onclick="translateTranscript('si')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇱🇰 Sinhala</button>
+                                            <button onclick="translateTranscript('km')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇰🇭 Khmer</button>
+                                            <button onclick="translateTranscript('lo')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇱🇦 Lao</button>
+                                            <button onclick="translateTranscript('ka')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇬🇪 Georgian</button>
+                                            <button onclick="translateTranscript('am')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇪🇹 Amharic</button>
+                                            <button onclick="translateTranscript('sw')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇰🇪 Swahili</button>
+                                            <button onclick="translateTranscript('uz')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇺🇿 Uzbek</button>
+                                            <button onclick="translateTranscript('af')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇿🇦 Afrikaans</button>
+                                            <div class="px-3 py-2 text-xs text-gray-500 border-t border-gray-200">+ 100 more languages available</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <i class="fas fa-ellipsis-h cursor-pointer hover:text-primary"></i>
+                            </div>
+                        </div>
+                        <div class="bg-gray-100 p-6 rounded-lg max-h-[500px] overflow-y-auto text-gray-700 leading-relaxed custom-scrollbar" id="transcript-container">
+                            <div id="transcript-segments">
+                                {% if transcript %}
+                                    {% for segment in transcript %}
+                                        <div class="transcript-segment mb-4 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow">
+                                            <div class="flex justify-between items-start mb-2">
+                                                <span class="text-blue-600 font-mono text-sm font-semibold">
+                                                    {{ segment.timestamp }}
+                                                </span>
+                                                <button onclick="copySegment(this)" class="text-gray-400 hover:text-blue-600 transition-colors" title="Copy this segment">
+                                                    <i class="fas fa-copy text-sm"></i>
+                                                </button>
+                                            </div>
+                                            <p class="segment-text text-gray-800 leading-relaxed">
+                                                {{ segment.text|default:segment }}
+                                            </p>
+                                        </div>
+                                    {% endfor %}
+                                {% else %}
+                                    <div class="text-center text-gray-500 py-8" id="transcript-placeholder">
+                                        <i class="fas fa-file-text text-4xl mb-2"></i>
+                                        <p>Transcript will appear here after generation</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transcript and Summary -->
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex space-x-2 rounded-lg bg-gray-200 p-1">
+                            <button type="button" onclick="regenerateSummary()" class="flex-1 flex items-center justify-center px-6 py-2 rounded-md text-sm font-medium bg-white text-primary shadow-sm hover:bg-gray-50 transition-colors cursor-pointer" title="Click to regenerate summary">
+                                <i class="fas fa-file-alt mr-2"></i> Summary
+                            </button>
+                        </div>
+                        <div class="flex items-center space-x-4 text-gray-500">
+                            <i class="fas fa-copy cursor-pointer hover:text-primary" onclick="copySummary()" title="Copy summary to clipboard"></i>
+                            <i class="fas fa-download cursor-pointer hover:text-primary" onclick="downloadSummary()" title="Download summary as text file"></i>
+                            <i class="fas fa-expand-arrows-alt cursor-pointer hover:text-primary" onclick="viewSummaryFormatted()" title="View formatted summary"></i>
+
+                            <!-- Translation Dropdown for Summary -->
+                            <div class="relative inline-block">
+                                <i class="fas fa-language cursor-pointer hover:text-primary" onclick="toggleSummaryLanguageDropdown()" title="Translate summary" id="summary-translate-icon"></i>
+                                <div id="summary-language-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg z-50 border border-gray-200 max-h-60 overflow-y-auto">
+                                    <div class="py-1">
+                                        <div class="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide border-b border-gray-200">Select Language (180+ Available)</div>
+                                        <!-- Major World Languages -->
+                                        <button onclick="translateSummary('en')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇺🇸 English</button>
+                                        <button onclick="translateSummary('zh')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇨🇳 Chinese (Simplified)</button>
+                                        <button onclick="translateSummary('zh-tw')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇹🇼 Chinese (Traditional)</button>
+                                        <button onclick="translateSummary('hi')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Hindi</button>
+                                        <button onclick="translateSummary('es')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇪🇸 Spanish</button>
+                                        <button onclick="translateSummary('fr')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇫🇷 French</button>
+                                        <button onclick="translateSummary('ar')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇸🇦 Arabic</button>
+                                        <button onclick="translateSummary('bn')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇧🇩 Bengali</button>
+                                        <button onclick="translateSummary('pt')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇧🇷 Portuguese</button>
+                                        <button onclick="translateSummary('ru')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇷🇺 Russian</button>
+                                        <button onclick="translateSummary('ja')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇯🇵 Japanese</button>
+                                        <button onclick="translateSummary('pa')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Punjabi</button>
+                                        <button onclick="translateSummary('de')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇩🇪 German</button>
+                                        <button onclick="translateSummary('jw')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇩 Javanese</button>
+                                        <button onclick="translateSummary('ko')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇰🇷 Korean</button>
+                                        <button onclick="translateSummary('te')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Telugu</button>
+                                        <button onclick="translateSummary('vi')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇻🇳 Vietnamese</button>
+                                        <button onclick="translateSummary('mr')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Marathi</button>
+                                        <button onclick="translateSummary('ta')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Tamil</button>
+                                        <button onclick="translateSummary('ur')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇵🇰 Urdu</button>
+                                        <button onclick="translateSummary('tr')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇹🇷 Turkish</button>
+                                        <button onclick="translateSummary('it')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇹 Italian</button>
+                                        <button onclick="translateSummary('th')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇹🇭 Thai</button>
+                                        <button onclick="translateSummary('gu')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Gujarati</button>
+                                        <button onclick="translateSummary('pl')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇵🇱 Polish</button>
+                                        <button onclick="translateSummary('uk')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇺🇦 Ukrainian</button>
+                                        <button onclick="translateSummary('fa')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇷 Persian</button>
+                                        <button onclick="translateSummary('ml')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Malayalam</button>
+                                        <button onclick="translateSummary('kn')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Kannada</button>
+                                        <button onclick="translateSummary('or')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇮🇳 Odia</button>
+                                        <button onclick="translateSummary('my')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇲🇲 Myanmar</button>
+                                        <button onclick="translateSummary('ne')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇳🇵 Nepali</button>
+                                        <button onclick="translateSummary('si')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇱🇰 Sinhala</button>
+                                        <button onclick="translateSummary('km')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇰🇭 Khmer</button>
+                                        <button onclick="translateSummary('lo')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇱🇦 Lao</button>
+                                        <button onclick="translateSummary('ka')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇬🇪 Georgian</button>
+                                        <button onclick="translateSummary('am')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇪🇹 Amharic</button>
+                                        <button onclick="translateSummary('sw')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇰🇪 Swahili</button>
+                                        <button onclick="translateSummary('uz')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇺🇿 Uzbek</button>
+                                        <button onclick="translateSummary('af')" class="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-100">🇿🇦 Afrikaans</button>
+                                        <div class="px-3 py-2 text-xs text-gray-500 border-t border-gray-200">+ 100 more languages available</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <i class="fas fa-ellipsis-h cursor-pointer hover:text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="bg-gray-100 p-6 rounded-lg max-h-[500px] overflow-y-auto text-gray-700 leading-relaxed custom-scrollbar" id="summary-container">
+                        {% if summary %}
+                            <div class="formatted-summary" id="summary-content">
+                                {{ summary|linebreaks }}
+                            </div>
+                        {% else %}
+                            <div class="text-center text-gray-500 py-8" id="summary-placeholder">
+                                <i class="fas fa-brain text-4xl mb-2"></i>
+                                <p>AI Summary will appear here after transcript generation</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Global variables
+let currentVideoId = '{{ video_id|default:"" }}';
+
+// Form submission handling
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('transcript-form');
+    const generateBtn = document.getElementById('generate-btn');
+
+    if (generateBtn) {
+        generateBtn.addEventListener('click', function(e) {
+            e.preventDefault(); // Prevent default form submission
+
+            const urlInput = document.getElementById('id_youtube_url');
+            if (urlInput.value.trim()) {
+                startTranscriptGeneration(urlInput.value);
+            } else {
+                showNotification('Please enter a YouTube URL', 'error');
+            }
+        });
+    }
+
+    // Handle form submission
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); // Prevent default form submission
+
+            const urlInput = document.getElementById('id_youtube_url');
+            if (urlInput.value.trim()) {
+                startTranscriptGeneration(urlInput.value);
+            } else {
+                showNotification('Please enter a YouTube URL', 'error');
+            }
+        });
+    }
+});
+
+// Start transcript generation with AJAX
+function startTranscriptGeneration(url) {
+    document.getElementById('id_youtube_url').value = url;
+
+    // Show loading immediately
+    showLoadingState();
+
+    // Submit form via AJAX for real-time updates
+    submitFormWithAjax();
+}
+
+// Show loading state
+function showLoadingState() {
+    // Show results section immediately
+    const resultsSection = document.getElementById('results-section');
+    resultsSection.style.display = 'block';
+
+    // Show video placeholder
+    const videoContainer = document.getElementById('video-container');
+    const videoId = extractVideoIdFromUrl(document.getElementById('id_youtube_url').value);
+    if (videoId) {
+        videoContainer.innerHTML = `
+            <iframe width="528" height="250" src="https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&enablejsapi=1"
+                    frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen class="rounded-lg"></iframe>
+        `;
+    }
+
+    // Show loading for transcript
+    const transcriptContainer = document.getElementById('transcript-container');
+    transcriptContainer.innerHTML = `
+        <div class="text-center py-8">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-gray-600">Extracting transcript from video...</p>
+            <div class="mt-2 text-sm text-gray-500">This may take a few moments</div>
+        </div>
+    `;
+
+    // Show loading for summary
+    const summaryContainer = document.getElementById('summary-container');
+    summaryContainer.innerHTML = `
+        <div class="text-center py-8">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-gray-600">Preparing AI summary...</p>
+            <div class="mt-2 text-sm text-gray-500">Will be generated after transcript extraction</div>
+        </div>
+    `;
+}
+
+// Submit form with AJAX
+function submitFormWithAjax() {
+    const form = document.getElementById('transcript-form');
+    const formData = new FormData(form);
+
+    fetch('/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.text())
+    .then(html => {
+        // Parse the response and update the page
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+
+        // Update transcript section
+        const newTranscriptContainer = doc.getElementById('transcript-container');
+        if (newTranscriptContainer) {
+            document.getElementById('transcript-container').innerHTML = newTranscriptContainer.innerHTML;
+        }
+
+        // Update summary section
+        const newSummaryContainer = doc.getElementById('summary-container');
+        if (newSummaryContainer) {
+            document.getElementById('summary-container').innerHTML = newSummaryContainer.innerHTML;
+        }
+
+        // Show success message
+        showNotification('Transcript and summary generated successfully!', 'success');
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Failed to generate transcript. Please try again.', 'error');
+
+        // Reset to placeholder state
+        document.getElementById('transcript-container').innerHTML = `
+            <div class="text-center text-gray-500 py-8">
+                <i class="fas fa-file-text text-4xl mb-2"></i>
+                <p>Failed to generate transcript. Please try again.</p>
+            </div>
+        `;
+
+        document.getElementById('summary-container').innerHTML = `
+            <div class="text-center text-gray-500 py-8">
+                <i class="fas fa-brain text-4xl mb-2"></i>
+                <p>Summary generation failed.</p>
+            </div>
+        `;
+    });
+}
+
+// Extract video ID from URL
+function extractVideoIdFromUrl(url) {
+    const regex = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/;
+    const match = url.match(regex);
+    return match ? match[1] : null;
+}
+
+// Copy transcript to clipboard
+function copyTranscript() {
+    const segments = document.querySelectorAll('.segment-text');
+    let text = '';
+    segments.forEach(segment => {
+        text += segment.textContent + '\n';
+    });
+
+    copyToClipboard(text);
+}
+
+// Copy summary to clipboard
+function copySummary() {
+    const summaryContent = document.getElementById('summary-content');
+    if (summaryContent) {
+        copyToClipboard(summaryContent.textContent);
+    }
+}
+
+// Copy individual segment
+function copySegment(button) {
+    const segment = button.closest('.transcript-segment');
+    const timestamp = segment.querySelector('.text-blue-600').textContent;
+    const text = segment.querySelector('.segment-text').textContent;
+    const content = `${timestamp} ${text}`;
+
+    copyToClipboard(content);
+}
+
+// Download transcript
+function downloadTranscript() {
+    if (!currentVideoId) {
+        showNotification('No transcript available to download', 'error');
+        return;
+    }
+
+    fetch('/download-transcript/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            video_id: currentVideoId,
+            format: 'txt'
+        })
+    })
+    .then(response => response.blob())
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = `${currentVideoId}_transcript.txt`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        showNotification('Transcript downloaded successfully!', 'success');
+    })
+    .catch(error => {
+        console.error('Error downloading transcript:', error);
+        showNotification('Failed to download transcript', 'error');
+    });
+}
+
+// Download summary
+function downloadSummary() {
+    const summaryContent = document.getElementById('summary-content');
+    if (!summaryContent) {
+        showNotification('No summary available to download', 'error');
+        return;
+    }
+
+    const text = summaryContent.textContent;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = `${currentVideoId}_summary.txt`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    showNotification('Summary downloaded successfully!', 'success');
+}
+
+// Toggle transcript language dropdown
+function toggleTranscriptLanguageDropdown() {
+    const dropdown = document.getElementById('transcript-language-dropdown');
+    dropdown.classList.toggle('hidden');
+}
+
+// Toggle summary language dropdown
+function toggleSummaryLanguageDropdown() {
+    const dropdown = document.getElementById('summary-language-dropdown');
+    dropdown.classList.toggle('hidden');
+}
+
+// Translate transcript
+function translateTranscript(targetLanguage) {
+    if (!currentVideoId) {
+        showNotification('No transcript available to translate', 'error');
+        return;
+    }
+
+    // Hide dropdown
+    document.getElementById('transcript-language-dropdown').classList.add('hidden');
+
+    // Show loading
+    const container = document.getElementById('transcript-container');
+    container.innerHTML = '<div class="text-center py-8"><div class="loading-spinner mx-auto mb-2"></div><p>Translating transcript...</p></div>';
+
+    fetch('/translate-content/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            video_id: currentVideoId,
+            target_language: targetLanguage,
+            content_type: 'transcript'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Update transcript display
+            const segmentsContainer = document.getElementById('transcript-segments');
+            segmentsContainer.innerHTML = '';
+
+            data.translated_content.forEach(segment => {
+                const segmentDiv = document.createElement('div');
+                segmentDiv.className = 'transcript-segment mb-4 p-3 bg-white rounded-lg border border-gray-200 hover:shadow-sm transition-shadow';
+                segmentDiv.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-blue-600 font-mono text-sm font-semibold">
+                            ${segment.timestamp}
+                        </span>
+                        <button onclick="copySegment(this)" class="text-gray-400 hover:text-blue-600 transition-colors" title="Copy this segment">
+                            <i class="fas fa-copy text-sm"></i>
+                        </button>
+                    </div>
+                    <p class="segment-text text-gray-800 leading-relaxed">
+                        ${segment.text}
+                    </p>
+                `;
+                segmentsContainer.appendChild(segmentDiv);
+            });
+
+            container.innerHTML = `
+                <div id="transcript-segments">
+                    ${segmentsContainer.innerHTML}
+                </div>
+            `;
+
+            showNotification('Transcript translated successfully!', 'success');
+        } else {
+            container.innerHTML = '<div class="text-center text-red-500 py-8"><p>Translation failed. Please try again.</p></div>';
+            showNotification(data.error || 'Translation failed', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error translating transcript:', error);
+        container.innerHTML = '<div class="text-center text-red-500 py-8"><p>Translation failed. Please try again.</p></div>';
+        showNotification('Translation failed', 'error');
+    });
+}
+
+// Translate summary (placeholder)
+function translateSummary(targetLanguage) {
+    // Hide dropdown
+    document.getElementById('summary-language-dropdown').classList.add('hidden');
+    showNotification('Summary translation feature coming soon!', 'info');
+}
+
+// Regenerate summary
+function regenerateSummary() {
+    if (!currentVideoId) {
+        showNotification('No video available to regenerate summary', 'error');
+        return;
+    }
+
+    const container = document.getElementById('summary-container');
+    container.innerHTML = '<div class="text-center py-8"><div class="loading-spinner mx-auto mb-2"></div><p>Regenerating summary...</p></div>';
+
+    fetch('/regenerate-summary/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify({
+            video_id: currentVideoId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            container.innerHTML = `
+                <div class="formatted-summary" id="summary-content">
+                    ${data.summary.replace(/\n/g, '<br>')}
+                </div>
+            `;
+            showNotification('Summary regenerated successfully!', 'success');
+        } else {
+            container.innerHTML = '<div class="text-center text-red-500 py-8"><p>Failed to regenerate summary. Please try again.</p></div>';
+            showNotification(data.error || 'Failed to regenerate summary', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error regenerating summary:', error);
+        container.innerHTML = '<div class="text-center text-red-500 py-8"><p>Failed to regenerate summary. Please try again.</p></div>';
+        showNotification('Failed to regenerate summary', 'error');
+    });
+}
+
+// View formatted transcript (placeholder)
+function viewTranscriptFormatted() {
+    showNotification('Formatted view feature coming soon!', 'info');
+}
+
+// View formatted summary (placeholder)
+function viewSummaryFormatted() {
+    showNotification('Formatted view feature coming soon!', 'info');
+}
+
+// Get CSRF token
+function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+
+// Close dropdowns when clicking outside
+document.addEventListener('click', function(event) {
+    const transcriptDropdown = document.getElementById('transcript-language-dropdown');
+    const summaryDropdown = document.getElementById('summary-language-dropdown');
+    const transcriptIcon = document.getElementById('transcript-translate-icon');
+    const summaryIcon = document.getElementById('summary-translate-icon');
+
+    if (!transcriptIcon.contains(event.target) && !transcriptDropdown.contains(event.target)) {
+        transcriptDropdown.classList.add('hidden');
+    }
+
+    if (!summaryIcon.contains(event.target) && !summaryDropdown.contains(event.target)) {
+        summaryDropdown.classList.add('hidden');
+    }
+});
+</script>
+{% endblock %}
